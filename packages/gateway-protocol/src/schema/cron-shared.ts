@@ -30,6 +30,9 @@ export function cronAgentTurnPayloadSchema<
     message: params.message,
     model: Type.Optional(params.model),
     fallbacks: Type.Optional(params.fallbacks),
+    // Optional routing metadata for schedulers that reconcile agent work.
+    // The gateway persists this verbatim; routing policy remains caller-owned.
+    task_class: Type.Optional(Type.String({ minLength: 1 })),
     thinking: Type.Optional(params.thinking),
     timeoutSeconds: Type.Optional(params.timeoutSeconds),
     allowUnsafeExternalContent: Type.Optional(Type.Boolean()),

@@ -1166,7 +1166,7 @@ var External = [
     /(^script$|^once$)/u,
     /^session:.+/u,
     /(^kind$|^text$|^toolsAllow$|^toolsAllowIsDefault$)/u,
-    /(^kind$|^message$|^model$|^fallbacks$|^thinking$|^timeoutSeconds$|^allowUnsafeExternalContent$|^lightContext$|^skipIfScratchEmpty$|^includeReasoning$|^toolsAllow$|^toolsAllowIsDefault$)/u,
+    /(^kind$|^message$|^model$|^fallbacks$|^task_class$|^thinking$|^timeoutSeconds$|^allowUnsafeExternalContent$|^lightContext$|^skipIfScratchEmpty$|^includeReasoning$|^toolsAllow$|^toolsAllowIsDefault$)/u,
     /(^kind$|^argv$|^cwd$|^env$|^input$|^timeoutSeconds$|^noOutputTimeoutSeconds$|^outputMaxBytes$|^toolsAllow$|^toolsAllowIsDefault$)/u,
     /(^kind$|^script$|^timeoutSeconds$|^toolBudget$|^toolsAllow$|^toolsAllowIsDefault$)/u,
     /(^mode$|^channel$|^threadId$|^accountId$|^bestEffort$|^failureDestination$|^target$|^directPolicy$|^to$)/u,
@@ -1182,7 +1182,7 @@ var External = [
     /(^start$|^end$|^timezone$)/u,
     /(^script$|^once$)/u,
     /(^kind$|^text$|^toolsAllow$|^toolsAllowIsDefault$)/u,
-    /(^kind$|^message$|^model$|^fallbacks$|^thinking$|^timeoutSeconds$|^allowUnsafeExternalContent$|^lightContext$|^skipIfScratchEmpty$|^includeReasoning$|^toolsAllow$|^toolsAllowIsDefault$)/u,
+    /(^kind$|^message$|^model$|^fallbacks$|^task_class$|^thinking$|^timeoutSeconds$|^allowUnsafeExternalContent$|^lightContext$|^skipIfScratchEmpty$|^includeReasoning$|^toolsAllow$|^toolsAllowIsDefault$)/u,
     /(^kind$|^argv$|^cwd$|^env$|^input$|^timeoutSeconds$|^noOutputTimeoutSeconds$|^outputMaxBytes$|^toolsAllow$|^toolsAllowIsDefault$)/u,
     /(^kind$|^script$|^timeoutSeconds$|^toolBudget$|^toolsAllow$|^toolsAllowIsDefault$)/u,
     /(^mode$|^target$|^directPolicy$|^channel$|^threadId$|^accountId$|^bestEffort$|^failureDestination$|^completionDestination$|^to$)/u,
@@ -11004,6 +11004,7 @@ var External = [
     check_6(value.message) &&
     (value.model === void 0 || !("model" in value) || check_276(value.model)) &&
     (value.fallbacks === void 0 || !("fallbacks" in value) || check_278(value.fallbacks)) &&
+    (value.task_class === void 0 || !("task_class" in value) || check_63(value.task_class)) &&
     (value.thinking === void 0 || !("thinking" in value) || check_276(value.thinking)) &&
     (value.timeoutSeconds === void 0 ||
       !("timeoutSeconds" in value) ||
@@ -11321,6 +11322,7 @@ var External = [
     (value.message === void 0 || !("message" in value) || check_63(value.message)) &&
     (value.model === void 0 || !("model" in value) || check_11(value.model)) &&
     (value.fallbacks === void 0 || !("fallbacks" in value) || check_1693(value.fallbacks)) &&
+    (value.task_class === void 0 || !("task_class" in value) || check_63(value.task_class)) &&
     (value.thinking === void 0 || !("thinking" in value) || check_11(value.thinking)) &&
     (value.timeoutSeconds === void 0 ||
       !("timeoutSeconds" in value) ||

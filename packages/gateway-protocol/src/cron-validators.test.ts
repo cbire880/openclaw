@@ -148,6 +148,8 @@ describe("cron protocol validators", () => {
   const scheduledToolPolicy = { version: 1, mode: "trusted" };
   it.each([
     [{}, true],
+    [{ payload: { ...agentPayload, task_class: "reconcile" } }, true],
+    [{ payload: { ...agentPayload, task_class: "" } }, false],
     [{ scheduledToolPolicy }, false],
     [{ failureAlert }, false],
     [{ failureAlert: null }, false],
@@ -196,6 +198,8 @@ describe("cron protocol validators", () => {
   });
   it.each([
     [{ scheduledToolPolicy }, false],
+    [{ payload: { kind: "agentTurn", task_class: "reconcile" } }, true],
+    [{ payload: { kind: "agentTurn", task_class: "" } }, false],
     [{ failureAlert }, true],
     [{ failureAlert: null }, true],
     [{ sessionTarget: "session:project-alpha" }, true],
