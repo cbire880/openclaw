@@ -12,7 +12,9 @@ export function createRequesterSettleReceiptAdmission(params: {
   readCurrent(): SessionEntryCurrentFacts | undefined;
 }) {
   // The session key is the address: a reset or a compaction successor stays current.
-  const isEntryCurrent = (entry: SessionEntryCurrentFacts | undefined) => entry !== undefined;
+  // Archive is an explicit end-of-session boundary; requester-settle must not reopen it.
+  const isEntryCurrent = (entry: SessionEntryCurrentFacts | undefined) =>
+    entry !== undefined && (entry.archivedAt === undefined || entry.archivedAt === null);
   const admission: GatewayToolCallerReceiptAdmission = {
     async prepare() {
       const [

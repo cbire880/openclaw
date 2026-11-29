@@ -353,6 +353,14 @@ async function maybeWakeRequesterAfterAllChildrenSettledBound(
       // Startup or requester cleanup can temporarily close admission; the durable wake stays owed.
       return false;
     }
+    if (requesterEntry.archivedAt !== undefined && requesterEntry.archivedAt !== null) {
+      await completeBatch(settledBatch, selectedState, {
+        delivered: false,
+        path: "none",
+        error: "Requester session is archived; requester-settle will not resume it.",
+      });
+      return false;
+    }
 
     const completionRows = currentCompletionRows(settledBatch);
     if (completionRows.length === 0) {

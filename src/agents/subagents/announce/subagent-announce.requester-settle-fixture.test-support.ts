@@ -30,7 +30,13 @@ let storePath: string;
 
 export let sessionStore: Record<
   string,
-  { sessionId?: string; lifecycleRevision?: string; lastChannel?: string; lastTo?: string }
+  {
+    sessionId?: string;
+    lifecycleRevision?: string;
+    archivedAt?: number | null;
+    lastChannel?: string;
+    lastTo?: string;
+  }
 >;
 
 type FindRun = (

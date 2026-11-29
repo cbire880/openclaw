@@ -7,6 +7,7 @@ import {
   captureRequesterSessionEntryCurrent,
   loadRequesterSessionEntry,
 } from "./subagent-announce-delivery.runtime.js";
+import { createRequesterSettleReceiptAdmission } from "./subagent-announce.requester-settle-receipt.js";
 
 it("keeps requester identity through metadata updates but retires it on lifecycle replacement", async () => {
   await withOpenClawTestState({ label: "requester-current" }, async () => {
@@ -44,6 +45,40 @@ it("keeps requester identity through metadata updates but retires it on lifecycl
     } finally {
       current?.release();
       missing?.release();
+      config.mockRestore();
+    }
+  });
+});
+
+it("does not admit requester-settle after the requester session is archived", async () => {
+  await withOpenClawTestState({ label: "requester-settle-archive" }, async () => {
+    const agentId = "main";
+    const sessionKey = "agent:main:op-3891-wake";
+    const storePath = resolveOpenClawAgentSqlitePath({ agentId });
+    const scope = { agentId, sessionKey, storePath };
+    const config = vi
+      .spyOn(configRuntime, "getRuntimeConfig")
+      .mockReturnValue({ session: { store: storePath } });
+    let current: Awaited<ReturnType<typeof captureRequesterSessionEntryCurrent>> | undefined;
+    try {
+      const entry = { sessionId: "requester", lifecycleRevision: "first", updatedAt: 1 };
+      await replaceSessionEntry(scope, entry);
+      current = await captureRequesterSessionEntryCurrent(sessionKey, agentId);
+      const requester = await loadRequesterSessionEntry(sessionKey, agentId);
+      const admission = createRequesterSettleReceiptAdmission({
+        requester,
+        readCurrent: current.readCurrent,
+      });
+
+      const prepared = await admission.prepare();
+      expect(prepared.isCurrent()).toBe(true);
+      await replaceSessionEntry(scope, { ...entry, archivedAt: Date.now() });
+      const archived = await loadRequesterSessionEntry(sessionKey, agentId);
+      expect(() => prepared.current.assertCurrent([archived.entry])).toThrow(
+        "Requester session ended during watch admission",
+      );
+    } finally {
+      current?.release();
       config.mockRestore();
     }
   });

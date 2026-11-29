@@ -394,6 +394,19 @@ describe("maybeWakeRequesterAfterAllChildrenSettled", () => {
     setChildren();
     await expectNoWake();
   });
+  it("settles an archived requester wake without resuming the session", async () => {
+    const children = setChildren();
+    setSessionStore({ "agent:main:main": { sessionId: "sess-main", archivedAt: Date.now() } });
+
+    await expect(wake({ settledEntry: children[1] })).resolves.toBe(false);
+
+    expect(deliverSpy).not.toHaveBeenCalled();
+    expect(completeBatchSpy).toHaveBeenCalledExactlyOnceWith(["run-a", "run-b"], undefined, {
+      delivered: false,
+      path: "none",
+      error: "Requester session is archived; requester-settle will not resume it.",
+    });
+  });
   it("does not wake a yielded requester while its frozen child has no end timestamp", async () => {
     const activeChild = makeSettledChild({
       runId: "run-b",
