@@ -4,7 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { sameFileIdentity } from "@openclaw/fs-safe/advanced";
-import { coerceErrorMessage } from "@openclaw/normalization-core/error-coercion";
 import { normalizeLowercaseStringOrEmpty } from "@openclaw/normalization-core/string-coerce";
 import { valid as validSemver } from "semver";
 import { BUNDLED_RUNTIME_SIDECAR_PATHS } from "../plugins/runtime-sidecar-paths.js";
@@ -24,6 +23,7 @@ import {
   applyNonInteractivePackageManagerEnv,
   type GlobalInstallManager,
 } from "./update-global-env.js";
+import { resolveNpmOwner, type NpmLifecyclePolicy } from "./update-global-lifecycle.js";
 import {
   resolvePnpmGlobalDirFromGlobalRoot,
   resolvePnpmCommand,
@@ -68,23 +68,9 @@ const PNPM_OPENCLAW_BUILD_ALLOWLIST_FLAG = `--allow-build=${PRIMARY_PACKAGE_NAME
 const BUN_OPENCLAW_TRUST_FLAG = "--trust";
 const FIRST_PACKAGED_DIST_INVENTORY_VERSION = { major: 2026, minor: 4, patch: 15 };
 
-type NpmLifecyclePolicy = "unflagged" | "allow-scripts-advisory" | "allow-scripts";
-
 type NpmLifecyclePolicyGate =
   | { policy: NpmLifecyclePolicy | null; error: null }
   | { policy: null; error: string };
-
-function resolveNpmLifecyclePolicy(version: string): NpmLifecyclePolicy | null {
-  const parsed = parseSemver(version);
-  if (!parsed) {
-    return null;
-  }
-  return parsed.major >= 12
-    ? "allow-scripts"
-    : parsed.major === 11 && parsed.minor >= 16
-      ? "allow-scripts-advisory"
-      : "unflagged";
-}
 
 /** Resolves the owning npm policy once, before any update mutation. */
 export function resolveNpmLifecyclePolicyGate(
@@ -100,26 +86,6 @@ export function resolveNpmLifecyclePolicyGate(
   return {
     policy: null,
     error: `Unable to determine the owning npm version before updating; no package changes were made.${installTarget.npmOwner?.probeError ? ` ${installTarget.npmOwner.probeError}` : ""}`,
-  };
-}
-
-async function resolveNpmOwner(params: {
-  command: string;
-  runCommand: CommandRunner;
-  timeoutMs: number;
-}): Promise<NonNullable<ResolvedGlobalInstallTarget["npmOwner"]>> {
-  const result = await params
-    .runCommand([params.command, "--version"], { timeoutMs: params.timeoutMs })
-    .catch((error: unknown) => ({
-      stdout: "",
-      stderr: coerceErrorMessage(error),
-      code: 1,
-    }));
-  const version = result.code === 0 ? readPackageManagerProbeValue(result.stdout) : "";
-  return {
-    version: version || null,
-    lifecyclePolicy: version ? resolveNpmLifecyclePolicy(version) : null,
-    ...(result.code === 0 || !result.stderr ? {} : { probeError: result.stderr }),
   };
 }
 
@@ -962,6 +928,7 @@ export async function resolveGlobalInstallTarget(params: {
     command.manager === "npm"
       ? await resolveNpmOwner({
           command: command.command,
+          cwd: packageRoot ?? targetGlobalRoot ?? process.cwd(),
           runCommand: params.runCommand,
           timeoutMs: params.timeoutMs,
         })
