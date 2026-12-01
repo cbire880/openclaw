@@ -35,6 +35,41 @@ into the active runtime when the run can accept steering, so no second session
 run is started. If the active run cannot accept steering, OpenClaw waits for the
 active run to finish before starting the prompt.
 
+## Reply-turn admission and reattempts
+
+The reply pipeline has a separate per-session run-slot admission step in
+addition to the message queue. `admitReplyTurn()` owns that slot: a visible
+turn or queued followup that finds an active run waits for the slot to become
+idle, then attempts admission again. A queued followup uses the idle-settle
+timeout; a visible turn has no default timeout. An aborted caller stops waiting.
+Heartbeats and control-abort turns skip immediately when another run owns the
+slot. If a visible turn's wait expires, the pipeline returns the
+still-shutting-down response instead of starting a competing run.
+
+This is an OpenClaw-owned in-process behavior, not a plugin extension point.
+The supported integration seam is to submit work through the normal reply
+pipeline and let its queue and run-slot admission coordinate execution. One
+intentional exception is Slack direct messages: when the resolved routed thread
+differs from the active operation's thread, dispatch deliberately skips waiting
+for that operation, so reply resolution for the second thread may proceed while
+the first thread is still active. This is a Slack-specific routing behavior, not
+a general per-session serialization guarantee; other routed direct-message turns
+remain behind the active operation. The
+`before_agent_run` plugin hook is evaluated after run-slot admission and only
+allows or blocks the prepared run; it cannot ask the reply pipeline to wait and
+reattempt admission. A plugin or application must not import internal
+`reply-turn-admission` or run-registry modules, mutate their registry, or
+monkey-patch the admission helper. A custom admission policy that must take
+part in this decision requires a new documented core API before it is treated
+as supported.
+
+For a deployed integration, pin the exact OpenClaw package version and record
+the corresponding source tag or commit used to validate it. Do not treat a
+moving branch, an unmerged fork patch, or a locally copied internal module as a
+released admission contract. If a future core API is added, its source commit,
+release tag, and package version must be recorded together so the behavior can
+be reproduced from the shipped artifact.
+
 ## Queue modes
 
 `/queue` controls what normal inbound messages do while a session already has
@@ -118,7 +153,7 @@ keys.
 - Applies to auto-reply agent runs across all inbound channels that use the gateway reply pipeline (WhatsApp web, Telegram, Slack, Discord, Signal, iMessage, webchat, etc.).
 - Default lane (`main`) is process-wide for inbound + main heartbeats; set `agents.defaults.maxConcurrent` to allow multiple sessions in parallel.
 - Additional lanes may exist (e.g. `cron`, `cron-nested`, `nested`, `subagent`) so background jobs can run in parallel without blocking inbound replies. Isolated cron agent turns hold a `cron` slot while their inner agent execution uses `cron-nested`; both use `cron.maxConcurrentRuns`. Shared non-cron `nested` flows keep their own lane behavior. These detached runs are tracked as [background tasks](/automation/tasks).
-- Per-session lanes guarantee that only one agent run touches a given session at a time.
+- Per-session lanes serialize runs for a given session, except that Slack direct messages routed to a different thread may proceed while the active thread is still running (see the admission exception above).
 - No external dependencies or background worker threads; pure TypeScript + promises.
 
 ## Troubleshooting
