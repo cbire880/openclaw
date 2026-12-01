@@ -48,7 +48,13 @@ still-shutting-down response instead of starting a competing run.
 
 This is an OpenClaw-owned in-process behavior, not a plugin extension point.
 The supported integration seam is to submit work through the normal reply
-pipeline and let its queue and run-slot admission coordinate execution. The
+pipeline and let its queue and run-slot admission coordinate execution. One
+intentional exception is Slack direct messages: when the resolved routed thread
+differs from the active operation's thread, dispatch deliberately skips waiting
+for that operation, so reply resolution for the second thread may proceed while
+the first thread is still active. This is a Slack-specific routing behavior, not
+a general per-session serialization guarantee; other routed direct-message turns
+remain behind the active operation. The
 `before_agent_run` plugin hook is evaluated after run-slot admission and only
 allows or blocks the prepared run; it cannot ask the reply pipeline to wait and
 reattempt admission. A plugin or application must not import internal
@@ -147,7 +153,7 @@ keys.
 - Applies to auto-reply agent runs across all inbound channels that use the gateway reply pipeline (WhatsApp web, Telegram, Slack, Discord, Signal, iMessage, webchat, etc.).
 - Default lane (`main`) is process-wide for inbound + main heartbeats; set `agents.defaults.maxConcurrent` to allow multiple sessions in parallel.
 - Additional lanes may exist (e.g. `cron`, `cron-nested`, `nested`, `subagent`) so background jobs can run in parallel without blocking inbound replies. Isolated cron agent turns hold a `cron` slot while their inner agent execution uses `cron-nested`; both use `cron.maxConcurrentRuns`. Shared non-cron `nested` flows keep their own lane behavior. These detached runs are tracked as [background tasks](/automation/tasks).
-- Per-session lanes guarantee that only one agent run touches a given session at a time.
+- Per-session lanes serialize runs for a given session, except that Slack direct messages routed to a different thread may proceed while the active thread is still running (see the admission exception above).
 - No external dependencies or background worker threads; pure TypeScript + promises.
 
 ## Troubleshooting
