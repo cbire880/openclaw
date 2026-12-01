@@ -35,6 +35,35 @@ into the active runtime when the run can accept steering, so no second session
 run is started. If the active run cannot accept steering, OpenClaw waits for the
 active run to finish before starting the prompt.
 
+## Reply-turn admission and reattempts
+
+The reply pipeline has a separate per-session run-slot admission step in
+addition to the message queue. `admitReplyTurn()` owns that slot: a visible
+turn or queued followup that finds an active run waits for the slot to become
+idle, then attempts admission again. A queued followup uses the idle-settle
+timeout; a visible turn has no default timeout. An aborted caller stops waiting.
+Heartbeats and control-abort turns skip immediately when another run owns the
+slot. If a visible turn's wait expires, the pipeline returns the
+still-shutting-down response instead of starting a competing run.
+
+This is an OpenClaw-owned in-process behavior, not a plugin extension point.
+The supported integration seam is to submit work through the normal reply
+pipeline and let its queue and run-slot admission coordinate execution. The
+`before_agent_run` plugin hook is evaluated after run-slot admission and only
+allows or blocks the prepared run; it cannot ask the reply pipeline to wait and
+reattempt admission. A plugin or application must not import internal
+`reply-turn-admission` or run-registry modules, mutate their registry, or
+monkey-patch the admission helper. A custom admission policy that must take
+part in this decision requires a new documented core API before it is treated
+as supported.
+
+For a deployed integration, pin the exact OpenClaw package version and record
+the corresponding source tag or commit used to validate it. Do not treat a
+moving branch, an unmerged fork patch, or a locally copied internal module as a
+released admission contract. If a future core API is added, its source commit,
+release tag, and package version must be recorded together so the behavior can
+be reproduced from the shipped artifact.
+
 ## Queue modes
 
 `/queue` controls what normal inbound messages do while a session already has
